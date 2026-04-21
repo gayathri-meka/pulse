@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createServerSupabaseClient } from '@/lib/supabase-server'
+import { createClient } from '@supabase/supabase-js'
 import { getAppUser } from '@/lib/auth'
 
 async function requireAdmin() {
@@ -10,9 +10,16 @@ async function requireAdmin() {
   return user
 }
 
+function adminClient() {
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+  )
+}
+
 export async function savePlacementSetting(key: string, value: unknown) {
   await requireAdmin()
-  const supabase = await createServerSupabaseClient()
+  const supabase = adminClient()
   const { error } = await supabase
     .from('settings')
     .upsert({ key, value, updated_at: new Date().toISOString() })
