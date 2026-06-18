@@ -19,6 +19,7 @@ import {
   type SortingState,
 } from '@tanstack/react-table'
 import type { Prospect } from './page'
+import ChallengeStatusBadge from '@/components/admissions/ChallengeStatusBadge'
 
 const SIZING_KEY = 'hva-col-prospects'
 function loadSizing(): ColumnSizingState {
@@ -49,9 +50,17 @@ const col = createColumnHelper<Prospect>()
 
 export default function ProspectsTable({ prospects }: { prospects: Prospect[] }) {
   const [sorting, setSorting]             = useState<SortingState>([])
-  const [columnSizing, setColumnSizing]   = useState<ColumnSizingState>(loadSizing)
+  const [columnSizing, setColumnSizing]   = useState<ColumnSizingState>({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [search, setSearch]               = useState('')
+
+  // Load saved column widths after mount (not during render) so SSR markup and
+  // the client's first render match — reading localStorage in a useState
+  // initializer causes a hydration mismatch on the width style attributes.
+  useEffect(() => {
+    const saved = loadSizing()
+    if (Object.keys(saved).length) setColumnSizing(saved)
+  }, [])
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -141,6 +150,12 @@ export default function ProspectsTable({ prospects }: { prospects: Prospect[] })
               Pending
             </span>
           ),
+      }),
+      col.accessor('challenge_status', {
+        header: 'Challenge',
+        size: 140,
+        filterFn: multiSelectFilter,
+        cell: (info) => <ChallengeStatusBadge status={info.getValue()} />,
       }),
       col.accessor((row) => row.interest_form_submitted_at, {
         id: 'form_fill_date',
